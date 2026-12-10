@@ -108,3 +108,6 @@ Sur écran tactile (ou avec ?touch dans l'adresse pour tester sur ordinateur) :
 - Mesures en visite : bouton « 🎯 Viser » (équivalent de la touche E) ; le panneau se place en haut pour ne pas cacher le joystick.
 - Plan et Orbite : gestes tactiles d'OrbitControls (un doigt = tourner/déplacer, deux doigts = zoom).
 - Rendu allégé sur mobile : résolution limitée à 1,4× et ombres 2048 px (au lieu de 1,75× et 4096 px).
+
+Si le joystick ne répond pas sur un téléphone : ajouter ?joydebug à l'adresse affiche en haut à gauche l'état du joystick (ON/off, x, y).
+iPhone : le joystick utilise les événements tactiles (touch*) car Safari annule les événements pointeur ; le doigt de regard et celui du joystick sont suivis séparément.

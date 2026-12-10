@@ -15,7 +15,7 @@ import { UI } from './ui.js';
 import { Cotes } from './cotes.js?v=5';
 import { Crayon } from './crayon.js?v=4';
 import { Vol } from './vol.js?v=2';
-import { Mobile, isTouch } from './mobile.js';
+import { Mobile, isTouch } from './mobile.js?v=3';
 
 const MODEL = './assets/pyramide.glb?v=1';
 const $ = (s) => document.querySelector(s);

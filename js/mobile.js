@@ -10,11 +10,12 @@ export const isTouch = () =>
 
 export class Mobile {
   constructor(ctx) {
-    this.ctx = ctx; this.id = null; this.R = 1;
+    this.ctx = ctx; this.id = null; this.R = 1; this.debug = new URLSearchParams(location.search).has('joydebug');
     document.body.classList.add('touch');
     this.base = $('#joy-base'); this.thumb = $('#joy-thumb'); this.zone = $('#joy');
     this.zone.hidden = false;                                       // le joystick n'existe que sur écran tactile (il se montre avec le HUD de visite)
     $('#hint').innerHTML = '<b>Joystick</b> à gauche pour marcher (poussez à fond pour courir) · <b>glissez</b> sur la vue pour regarder autour';
+    if (this.debug) { this.dbg = document.createElement('div'); this.dbg.style.cssText = 'position:fixed;left:8px;top:120px;z-index:99;padding:4px 8px;border-radius:8px;background:#000c;color:#9f9;font:12px monospace'; document.body.appendChild(this.dbg); }
     this.bindJoystick(); this.bindMenu(); this.bindAim();
     ctx.ticks.push(() => this.tick());
   }
@@ -31,10 +32,28 @@ export class Mobile {
       const j = v().joy; j.on = true; j.x = dx / this.R; j.y = -dy / this.R;
       if (Math.hypot(j.x, j.y) < 0.12) { j.x = 0; j.y = 0; }          // petite zone morte au centre
     };
-    z.addEventListener('pointerdown', (e) => { if (this.id !== null) return; this.id = e.pointerId; try { z.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ } this.base.classList.add('on'); move(e); e.preventDefault(); });
-    z.addEventListener('pointermove', (e) => { if (e.pointerId === this.id) move(e); });
-    const end = (e) => { if (e.pointerId !== this.id) return; this.release(); };
-    z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end); z.addEventListener('lostpointercapture', end);
+    // iPhone / Safari : les événements tactiles (touch*) sont bien plus fiables que les événements pointeur, que Safari annule (pointercancel)
+    // dès qu'il croit à un geste de page. On utilise donc touch* sur les appareils tactiles, et pointer* seulement sur ordinateur (?touch).
+    if ('ontouchstart' in window) {
+      const find = (list) => { for (const t of list) if (t.identifier === this.id) return t; return null; };
+      z.addEventListener('touchstart', (e) => {
+        if (this.id !== null && !find(e.touches)) this.release();                      // doigt précédent perdu (appel, geste système) : on repart propre
+        if (this.id !== null) { e.preventDefault(); return; }
+        const t = e.changedTouches[0]; this.id = t.identifier; this.base.classList.add('on'); move(t); e.preventDefault();
+      }, { passive: false });
+      z.addEventListener('touchmove', (e) => { const t = find(e.changedTouches); if (t) { move(t); e.preventDefault(); } }, { passive: false });
+      const end = (e) => { if (find(e.changedTouches)) { this.release(); e.preventDefault(); } };
+      z.addEventListener('touchend', end, { passive: false }); z.addEventListener('touchcancel', end, { passive: false });
+      addEventListener('blur', () => this.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
+    } else {
+      z.addEventListener('pointerdown', (e) => { if (this.id !== null) return; this.id = e.pointerId; try { z.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ } this.base.classList.add('on'); move(e); e.preventDefault(); });
+      z.addEventListener('pointermove', (e) => { if (e.pointerId === this.id) move(e); });
+      const end = (e) => { if (e.pointerId !== this.id) return; this.release(); };
+      z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end); z.addEventListener('lostpointercapture', end);
+    }
+    // pas de zoom de page à deux doigts (Safari) ni de menu de pression longue sur le joystick
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    z.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   release() {
     this.id = null; this.thumb.style.transform = ''; this.base.classList.remove('on');
@@ -58,5 +77,6 @@ export class Mobile {
     if (!visite && this.id !== null) this.release();                  // on quitte la visite pendant que le doigt est posé
     $('#b-aim').hidden = !(visite && c.cotes?.on);
     document.body.classList.toggle('in-visite', visite);
+    if (this.debug && visite) { const j = c.visite.joy; this.dbg.textContent = 'joy ' + (j.on ? 'ON' : 'off') + ' x=' + j.x.toFixed(2) + ' y=' + j.y.toFixed(2) + ' id=' + this.id; }   // ?joydebug : affiche l'état du joystick
   }
 }

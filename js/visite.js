@@ -41,7 +41,7 @@ export class Visite {
     // tactile : un doigt = regard, pas de marche automatique
     // (le joystick garde son propre doigt : on suit l'identifiant du doigt qui regarde)
     let lookId = null, last = null;
-    el.addEventListener('touchstart', (e) => { if (!this.active || lookId !== null) return; const t = e.changedTouches[0]; lookId = t.identifier; last = [t.clientX, t.clientY]; }, { passive: true });
+    el.addEventListener('touchstart', (e) => { if (!this.active) return; if (lookId !== null && ![...e.touches].some((x) => x.identifier === lookId)) lookId = null; if (lookId !== null) return; const t = e.changedTouches[0]; lookId = t.identifier; last = [t.clientX, t.clientY]; }, { passive: true });
     el.addEventListener('touchmove', (e) => {
       if (!this.active || lookId === null) return;
       for (const t of e.changedTouches) if (t.identifier === lookId) { this.look((t.clientX - last[0]) * 1.4, (t.clientY - last[1]) * 1.4); last = [t.clientX, t.clientY]; }
