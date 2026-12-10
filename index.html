@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Pyramide du Souvenir — Simulation 3D · Waati 1 : Balanzan</title>
+<meta name="description" content="Simulation 3D interactive de la Grande Salle et de la cour — Waati 1 : Balanzan, Bamako.ai Saison 4.">
+<link rel="stylesheet" href="css/style.css?v=2">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="Simulation 3D de la Pyramide du Souvenir"></canvas>
+
+<div id="loader" role="status">
+  <div class="loader-card">
+    <div class="loader-kicker">Waati 1 · Balanzan</div>
+    <h1>La Pyramide du Souvenir</h1>
+    <p id="loader-msg">Chargement du modèle 3D…</p>
+    <div class="bar"><i id="loader-bar"></i></div>
+    <small id="loader-pct">0 %</small>
+  </div>
+</div>
+
+<header id="top" hidden>
+  <div class="brand"><b>La Pyramide du Souvenir</b><span>Simulation 3D · Bamako.ai · Saison 4</span></div>
+  <nav class="modes" aria-label="Mode de vue">
+    <button data-mode="plan" title="Vue de dessus (1)">Plan</button>
+    <button data-mode="orbit" title="Vue orbitale (2)">Orbite</button>
+    <button data-mode="visite" title="Visite à la première personne (3)">Visite</button>
+  </nav>
+  <nav class="toggles" aria-label="Affichage">
+    <label><input type="checkbox" id="t-roof" checked><span>Toit</span></label>
+    <label><input type="checkbox" id="t-curtains" checked><span>Rideaux</span></label>
+    <label><input type="checkbox" id="t-fans" checked><span>Ventilos</span></label>
+    <label><input type="checkbox" id="t-lights" checked><span>Lumières</span></label>
+    <label><input type="checkbox" id="t-trees" checked><span>Palmiers</span></label>
+    <button type="button" id="b-crayon" class="btn-cotes" title="Rejouer l'apparition en dessin au crayon (clic pendant l'effet = passer)">✏️ Crayon</button>
+    <button type="button" id="b-cotes" class="btn-cotes" aria-pressed="false" title="Mesurer une pièce du modèle : longueur, largeur, hauteur (touche C)">📐 Mesures</button>
+  </nav>
+</header>
+
+<div id="labels" aria-hidden="false"></div>
+
+<div id="hud" hidden>
+  <div id="cross"></div>
+  <div id="hint">Cliquez dans la vue pour regarder autour · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches pour marcher · <kbd>Maj</kbd> courir · <kbd>Échap</kbd> libérer la souris</div>
+  <canvas id="mini" width="200" height="200"></canvas>
+  <div id="where"></div>
+</div>
+
+<div id="tip" hidden></div>
+<div id="err" hidden></div>
+
+<script type="module" src="js/app.js?v=30"></script>
+</body>
+</html>

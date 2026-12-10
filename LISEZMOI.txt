@@ -1,0 +1,94 @@
+LA PYRAMIDE DU SOUVENIR — SIMULATION 3D  (Waati 1 : Balanzan, Bamako.ai Saison 4)
+==============================================================================
+
+LANCER EN LOCAL
+  1. Ouvrir un terminal dans ce dossier (web/)
+  2. node serve.mjs            (port 8080 par défaut, ou : node serve.mjs 9000)
+  3. Ouvrir http://localhost:8080/
+  (Le module Three.js est chargé en local depuis vendor/ : aucune connexion requise.)
+
+MODES  (touches 1 / 2 / 3)
+  Plan    vue de dessus, nord en haut ; cliquer une étiquette entre en visite à cet endroit
+  Orbite  tourner autour du bâtiment ; case « Toit » pour voir l'intérieur
+  Visite  première personne : Z Q S D (ou flèches), souris pour regarder, Maj = courir, Échap = libérer la souris
+
+LIENS DIRECTS (paramètres d'adresse)
+  ?mode=plan | orbit | visite
+  ?at=x,z,regardX,regardZ     ex. ?at=0,-9,0,13  (coordonnées de la scène : x = est, z = sud ; la scène est au sud)
+
+FICHIERS
+  assets/pyramide.glb      modèle exporté de Blender (prototype_v1_pyramide.blend) — 200 objets
+  assets/donnees.json      positions des 20 spots LED
+  js/app.js                scène, chargement, éclairage, modes, boucle
+  js/materiaux.js          matières recréées en code (carrelage, pavés, terre, argile, fifalan)
+  js/rideaux.js            rideaux des deux façades (panneaux aubergine, voilages, porte centrale), ondulation
+  js/vegetation.js         palmiers générés aux repères « arbre geant » du GLB
+  js/ventilos.js           ventilateurs qui tournent + éclairage des spots
+  js/visite.js             marche, collisions, sol suivi par rayon
+  js/plan.js               plan de dessus + étiquettes cliquables
+  js/ui.js                 barre de modes, interrupteurs, mini-carte
+
+METTRE À JOUR LE MODÈLE
+  Dans Blender : exporter en GLB (sélection, +Y haut, matériaux exportés) vers assets/pyramide.glb.
+  Les rideaux (Rideau_*) NE sont PAS exportés : ils sont recréés par js/rideaux.js.
+  Chaque ventilateur est un objet « Ventilateur_N » dont l'origine est sur l'axe, au plafond.
+  Les « arbre geant » doivent rester des empties : le code y plante un palmier.
+  Penser à changer ?v=1 dans app.js (MODEL) et index.html pour vider le cache.
+
+REPÈRES (monde Three.js, en mètres)  x = est, y = haut, z = sud
+  Salle : x ±11,5 · z ±13,45 · plafond 3,43 · scène au sud (z +13,45) · estrades x ±8,5 à ±11,5 (0,35 m)
+  Façades vitrées : x = ±11,65 · 5 baies de 5,38 m, 4 poteaux ronds · porte centrale en z = 0
+
+--- Mise à jour : textures, portes automatiques, rideaux en tissu ---
+js/textures.js  carrelage (carreaux 40 cm, joint brun, veines de marbre par carreau) et fifalan (trame, bande bordeaux tressée)
+                recalculés pixel par pixel d'après les nœuds de matière de Blender (mêmes formules et couleurs).
+js/portes.js    battants regroupés autour de leur charnière ; ils s'ouvrent à moins de 3,4 m (se referment au-delà de 4,2 m).
+                Façades : vers l'extérieur, 100° ; porte nord : vers l'intérieur. Verre et poignées suivent le battant.
+js/rideaux.js   tissu simulé (Verlet) : gravité, souffle d'air, rappel vers le pli, collision avec le visiteur ;
+                les deux pans devant la porte centrale se rassemblent quand la porte s'ouvre.
+Export GLB : les battants de porte sont séparés (Porte_*_battant_G / _D, avec _verre et _poignee) ; ne pas les refusionner.
+
+--- Arbres (modèles téléchargés) ---
+assets/arbres/*.glb  tree_low_poly (2 feuillus), palm_tree_realistic, tropical_palm_tree, coconut_palm (11 Mo, le plus lourd),
+                     ceiba_pentandra (« le grand arbre », 2,4 Mo : l'original de 169 Mo / 1,6 M triangles a été réduit à ~66 000 triangles,
+                     couleur de base seule, textures WebP 512 px max, attributs quantifiés + meshopt ; décodeur : vendor/three/examples/jsm/libs/meshopt_decoder.module.js).
+js/vegetation.js     plante ces modèles aux 20 repères « arbre geant » (hauteur lue sur le repère, × coefficient d'espèce).
+                     Le repère « le geant arbre » reçoit le fromager (kind 'geant'), à la taille exacte du repère ; il n'entre pas dans le tirage au hasard.
+                     Les modèles n'ont AUCUNE animation : le vent est calculé dans le shader (flexion selon la hauteur², rafales,
+                     frémissement du feuillage, phase propre à chaque arbre). js/vegetation_proc.js = repli si un modèle ne charge pas.
+
+--- Données lues dans Blender : assets/donnees.json ---
+arbres        les 24 repères « arbre geant.* » + « le geant arbre » (le grand arbre : un seul gros arbre à la taille exacte du repère).
+deplacements  objets du GLB déplacés depuis l'export (ex. Mesh_0.001) : le GLB n'a pas besoin d'être refait.
+jardin        les 3 faces du mesh « jardin » ; js/jardin.js les remplace par pelouse, herbes, fleurs, arbustes, plantes et bordure.
+Pour mettre à jour : relire les empties et le mesh dans Blender, réécrire ce fichier (le GLB reste inchangé).
+
+--- Camouflage : canopée de points verts + vue limitée ---
+js/nature.js  R_LIMIT = 115.222 m : la caméra (visite ET orbite) ne s'éloigne jamais de plus de ce rayon du centre du modèle
+              (centre = boîte englobante du GLB chargé, ctx.centre). Autour : décor « numérique » en nuage de points reliés par des traits :
+              mur de feuillage (points minuscules + liens), arbres locaux (houppiers en dôme, en parasol d'acacia, palmiers ; plus de sapins),
+              et une silhouette de ville de Bamako NOIRE (masses de sprites doux, comme les anciennes collines floues) posée sur des collines sombres
+              (toits-terrasses, châteaux d'eau, toits en tôle, mosquée à coupole et deux minarets, liseré orange sur les toits, rares fenêtres allumées).
+              Hauteur des collines : YB = 14 + 11 × rangée (nature.js) ; densité : diviseurs « / 2.2 » dans building().
+              Le mesh « Terre_autour » est masqué : le sol est un plan sombre (z = -0,96) dessiné par app.js.
+              Mode visite : ciel de crépuscule (ctx.skyDusk) + brouillard crème (50 -> 260 m) + sol sombre. Plan : décor masqué.
+              Taille des points : size de ptsMat (0.18) ; densité : boucle « k < 200 » dans blob() ; liens : « r() > 0.45 ».
+
+--- Apparition « dessin au crayon » : js/crayon.js ---
+Au lancement, le monde apparaît en croquis (papier, traits de crayon qui bougent légèrement, hachures croisées selon l'ombre) puis les couleurs
+reviennent petit à petit, en une vague irrégulière qui part du centre de l'écran (0,8 s de croquis, puis 9,2 s : 10 s au total). Un reste de trait de crayon
+reste visible sur la couleur pendant la transition. Rendu en deux passes (cible couleur + profondeur, puis shader plein écran) ; une fois fini,
+la passe est coupée (rendu direct, aucun coût). Bouton « ✏️ Crayon » = rejouer (un clic pendant l'effet = passer). ?nocrayon dans l'adresse = désactiver.
+Réglages : crayon.start(attente_s, durée_s) dans app.js ; seuils de hachures et épaisseur des traits dans le shader de crayon.js.
+
+--- Mesures (pour les organisateurs, même novices) : js/cotes.js ---
+Bouton « Mesures » en haut (ou touche C). Dès qu'il est actif : la silhouette de ville disparaît (ciel, feuillage, palmiers, jardin et sol gardent leurs couleurs), le modèle passe en gris
+« maquette », la pièce sous le curseur devient vert d'eau et la pièce choisie devient dorée. La fiche donne le nom en français simple, la matière (avec sa
+vraie couleur), longueur / largeur / hauteur, surface, hauteur au-dessus du sol et des repères (« X fois la taille d'une personne », « N pas »).
+Les dimensions sont mesurées sur les sommets du modèle 3D chargé, jamais saisies à la main. Noms et matières en français : tables WORDS et MATS en haut de cotes.js.
+  Orbite / Plan : survoler une pièce = bulle « nom · largeur × profondeur × hauteur » ; cliquer = épingler (boîte + 3 cotes tracées sur le modèle).
+  Visite        : viser avec le point blanc, E = épingler. Même bulle en direct.
+  Ensemble      : étend la sélection à la famille de pièces (ex. Hut_2_* = la hut entière).
+  Distance      : deux points posés sur le modèle -> distance 3D, horizontale, écart de hauteur.
+  « Aller à une partie » : salle, estrades, scène, cabine, portes, plafond, fifalan, huts, pavé, terre, pièce annexe.
+  Copier / Échap. Mesures = boîte alignée sur les axes (x est-ouest, z nord-sud, y hauteur) ; un objet tourné donne donc sa boîte englobante.
