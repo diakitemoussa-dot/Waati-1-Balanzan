@@ -11,7 +11,7 @@ export class UI {
     document.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => ctx.setMode(b.dataset.mode)));
     const bind = (id, key) => $(id).addEventListener('change', (e) => ctx.setFlag(key, e.target.checked));
     bind('#t-roof', 'roof'); bind('#t-curtains', 'curtains'); bind('#t-fans', 'fans'); bind('#t-lights', 'lights'); bind('#t-trees', 'trees');
-    $('#b-crayon').addEventListener('click', () => (ctx.crayon.active ? ctx.crayon.skip() : ctx.crayon.start(0.8, 9.2)));
+    $('#b-crayon').addEventListener('click', () => (ctx.crayon.active ? ctx.crayon.skip() : ctx.crayon.start(1.0, 9.0)));
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
       if (e.key === '1') ctx.setMode('plan'); else if (e.key === '2') ctx.setMode('orbit'); else if (e.key === '3') ctx.setMode('visite');

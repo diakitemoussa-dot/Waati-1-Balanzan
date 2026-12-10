@@ -7,13 +7,13 @@ import { setupDoors } from './portes.js';
 import { buildCurtains } from './rideaux.js';
 import { buildVegetation } from './vegetation.js';
 import { buildJardin } from './jardin.js';
-import { buildNature, R_LIMIT, FOG_VISITE, FOG_VUE } from './nature.js?v=3';
+import { buildNature, R_LIMIT, FOG_VISITE, FOG_VUE } from './nature.js?v=4';
 import { setupFans, setupLights } from './ventilos.js';
 import { Visite } from './visite.js';
 import { Plan } from './plan.js';
 import { UI } from './ui.js';
-import { Cotes } from './cotes.js?v=4';
-import { Crayon } from './crayon.js?v=3';
+import { Cotes } from './cotes.js?v=5';
+import { Crayon } from './crayon.js?v=4';
 
 const MODEL = './assets/pyramide.glb?v=1';
 const $ = (s) => document.querySelector(s);
@@ -71,6 +71,14 @@ camera.position.set(34, 46, 66);
 const orbit = new OrbitControls(camera, ctx.canvas);
 orbit.target.set(-12, 1, 0); orbit.enableDamping = true; orbit.maxPolarAngle = 1.52; orbit.minDistance = 4; orbit.maxDistance = 115;
 orbit.enabled = false; ctx.orbit = orbit;
+/* entrée en vue orbitale : la caméra s'approche en tournant lentement autour du modèle, jusqu'à la première action du joueur */
+const intro = { on: false, t: 0, d0: 0, d1: 0 };
+orbit.autoRotateSpeed = 1.3;
+orbit.addEventListener('start', () => { orbit.autoRotate = false; intro.on = false; });
+function startIntro() {
+  const off = camera.position.clone().sub(orbit.target); intro.d1 = off.length(); intro.d0 = intro.d1 * 1.12; intro.t = 0; intro.on = true;
+  off.setLength(intro.d0); camera.position.copy(orbit.target).add(off); orbit.autoRotate = true; orbit.update();
+}
 let activeCam = camera;
 
 /* ---------- chargement ---------- */
@@ -154,9 +162,10 @@ async function onLoaded(gltf) {
     setMode(new URLSearchParams(location.search).get('mode') || 'orbit');
     const q = new URLSearchParams(location.search);
     if (q.get('at')) { const [x, z, lx, lz] = q.get('at').split(',').map(Number); setMode('visite'); ctx.visite.teleport(x, z, lx, lz); }
-    setTimeout(() => $('#loader').classList.add('done'), 250);
+    if (ctx.mode === 'orbit' && !q.get('at') && !q.has('noturn')) startIntro();   // ?noturn coupe la rotation d'entrée
+    setTimeout(() => $('#loader').classList.add('done'), 50);
     ctx.ready = true; window.__pyramide = ctx;
-    if (!new URLSearchParams(location.search).has('nocrayon')) ctx.crayon.start(0.8, 9.2);   // ?nocrayon pour couper l'effet
+    if (!new URLSearchParams(location.search).has('nocrayon')) ctx.crayon.start(1.65, 9.0);   // le croquis est déjà là quand l'écran de chargement s'efface (~0,65 s), puis 1 s de crayon pur et 9 s de retour des couleurs ; ?nocrayon pour couper l'effet
   } catch (e) { fail(e); }
 }
 
@@ -170,7 +179,7 @@ function applyVisibility() {
   if (ctx.curtains) ctx.curtains.visible = f.curtains;
   if (ctx.vegetation) ctx.vegetation.group.visible = f.trees && !plan;
   if (ctx.garden) ctx.garden.group.visible = f.trees;
-  if (ctx.nature) { ctx.nature.group.visible = !plan; ctx.nature.group.children.forEach((o) => { if (/^VILLE_/.test(o.name)) o.visible = !ctx.cotesOn; }); }   // l'outil Mesures retire seulement la silhouette de ville ; ciel, feuillage et sol gardent leurs couleurs
+  if (ctx.nature) ctx.nature.group.visible = !plan;
   ctx.fans?.set(f.fans); ctx.lights?.set(f.lights);
   renderer.shadowMap.needsUpdate = true;
 }
@@ -183,7 +192,7 @@ function applyLook() {                                    // ciel, brouillard et
 function setMode(m) {
   if (!['plan', 'orbit', 'visite'].includes(m)) m = 'orbit';
   if (m === ctx.mode) return;
-  ctx.plan?.disable(); orbit.enabled = false; ctx.visite?.disable();
+  ctx.plan?.disable(); orbit.enabled = false; orbit.autoRotate = false; intro.on = false; ctx.visite?.disable();
   ctx.mode = m;
   applyLook();
   if (m === 'plan') { ctx.plan.enable(); activeCam = ctx.plan.cam; }
@@ -205,6 +214,12 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   for (const f of ctx.ticks) f(dt, t);
   if (ctx.mode === 'orbit' && ctx.centre) { const d = camera.position.distanceTo(ctx.centre); if (d > ctx.rayon) { camera.position.sub(ctx.centre).multiplyScalar(ctx.rayon / d).add(ctx.centre); orbit.update(); } }
+  if (intro.on && ctx.mode === 'orbit') {                                      // approche douce pendant l'entrée
+    intro.t += dt; const k = Math.min(1, intro.t / 8), e = 1 - Math.pow(1 - k, 3);
+    const off = camera.position.clone().sub(orbit.target).setLength(intro.d0 + (intro.d1 - intro.d0) * e);
+    camera.position.copy(orbit.target).add(off);
+    if (k >= 1) intro.on = false;
+  }
   if (ctx.mode === 'visite') ctx.visite.update(dt); else if (ctx.mode === 'orbit') orbit.update(); else ctx.plan.update();
   ctx.ui.update();
   ctx.cotes?.update();

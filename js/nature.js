@@ -1,6 +1,6 @@
 // Décor lointain « numérique » : le site est entouré d'un paysage fait de nuages de points reliés entre eux par de fins traits
-// (comme un réseau 3D) : un mur de feuillage au bord de la zone, une rangée d'arbres (manguiers, acacias, palmiers) au premier plan, et une silhouette
-// de ville sombre au fond (bas bâti à toits-terrasses, châteaux d'eau, toits en tôle, mosquée), sous un ciel de crépuscule (mode visite). La caméra ne peut pas s'éloigner
+// (comme un réseau 3D) : un mur de feuillage au bord de la zone, une rangée d'arbres (manguiers, acacias, palmiers) au premier plan, sous un ciel de crépuscule
+// (mode visite). La silhouette de ville du fond a été supprimée à la demande de l'utilisateur. La caméra ne peut pas s'éloigner
 // à plus de R_LIMIT mètres du centre du modèle, donc on ne voit jamais l'extérieur de ce paysage.
 import * as THREE from 'three';
 
@@ -116,65 +116,6 @@ export function buildNature(ctx, centre) {
   };
   for (let i = 0; i < 260; i++) { const [x, z] = polar(R - 1, R + 20), u = r(); if (u < 0.5) dome(x, z, 9 + r() * 6); else if (u < 0.82) umbrella(x, z, 8 + r() * 4); else palm(x, z, 12 + r() * 6); }
 
-  /* 3) silhouette de ville NOIRE inspirée de Bamako (pas de gratte-ciel) : bas bâti à toits-terrasses, quelques immeubles moyens, toits en tôle,
-        châteaux d'eau, une mosquée à coupole et deux minarets. Chaque bâtiment est une masse noire faite de sprites doux (comme les collines
-        floues d'avant), avec un liseré orange chaud sur la ligne de toit et les flancs ; rares fenêtres allumées. Les rangées lointaines
-        sont à peine plus claires (brume). CITY = masses noires (gros sprites), CITYS = liseré orange + lampes (petits sprites). */
-  const CITY = { pos: [], col: [] }, CITYS = { pos: [], col: [] };
-  const nightC = new THREE.Color('#09070c'), nightB = new THREE.Color('#1b121a'), hazeC = new THREE.Color('#3a2a30'), rimC = new THREE.Color('#e5843f'), rimD = new THREE.Color('#b4542c'), lampC = new THREE.Color('#F9D58B');
-  const cp = (o, q, c) => { o.pos.push(q[0], q[1], q[2]); o.col.push(c.r, c.g, c.b); };
-  const ptCol = new THREE.Color();
-  let YB = 0;                                                      // altitude du pied du quartier : la ville est posée sur des collines sombres, ce qui la fait dépasser du feuillage
-  function building(ang, d, w, dep, h, kind, rowT) {
-    const cx = C.x + Math.cos(ang) * d, cz = C.z + Math.sin(ang) * d, ca = Math.cos(ang), sa = Math.sin(ang), fz = -dep / 2;
-    const W = (tx, rz, y) => [cx - sa * tx + ca * rz, GROUND + YB + y, cz + ca * tx + sa * rz];   // repère du bâtiment -> monde (face avant tournée vers le centre)
-    const mass = (tx, rz, y) => { ptCol.copy(nightC).lerp(nightB, r() * 0.55).lerp(hazeC, rowT * 0.5); cp(CITY, W(tx, rz, y), ptCol); };
-    for (let i = 0, n = Math.round(w * YB / 2.2) + 6; i < n; i++) mass((r() - 0.5) * w * 1.15, fz + r() * 3, -r() * YB);    // pied de colline sombre sous le quartier
-    const rim = (tx, rz, y, k) => { ptCol.copy(rimC).lerp(rimD, r()).multiplyScalar(k); cp(CITYS, W(tx, rz, y), ptCol); };
-    for (let i = 0, n = Math.round(w * h / 2.2) + 30; i < n; i++) mass((r() - 0.5) * w, fz + r() * 3, r() * h);          // façade pleine
-    for (let i = 0, n = Math.round(w * 2.2) + 6; i < n; i++) mass((r() - 0.5) * w, fz + 1, h - r() * 1.4);              // ligne de toit bien nette
-    for (let i = 0, n = Math.round(w * 1.3) + 4; i < n; i++) rim((r() - 0.5) * w, fz, h + (r() - 0.45) * 1.3, 0.95);     // liseré chaud sur le toit
-    for (let i = 0, n = Math.round(h * 0.55); i < n; i++) { const sx = r() < 0.5 ? -1 : 1; rim(sx * w / 2 + (r() - 0.5) * 0.8, fz, r() * h, 0.55); }   // flancs
-    if (r() < 0.5) for (let i = 0, n = Math.round(w * h * 0.012) + 1; i < n; i++) { ptCol.copy(lampC).multiplyScalar(0.8); cp(CITYS, W((r() - 0.5) * w * 0.9, fz - 0.4, 2 + r() * (h - 3)), ptCol); }   // rares fenêtres allumées
-    if (kind === 'gable') {                                                                          // toit en tôle à deux pentes
-      const rh = 1.8 + r() * 1.6;
-      for (let i = 0, n = Math.round(w * rh * 0.9) + 6; i < n; i++) { const u = r(); mass((r() - 0.5) * w * (1 - u), fz + 1.5, h + rh * u); }
-      for (let i = 0; i < 10; i++) { const u = i / 9; rim(-w / 2 * (1 - u), fz, h + rh * u, 0.7); rim(w / 2 * (1 - u), fz, h + rh * u, 0.7); }
-    } else if (kind === 'tank' || r() < 0.3) {                                                       // château d'eau sur le toit
-      const tx = (r() - 0.5) * w * 0.6, tw = 1.8 + r() * 1.2, th = 2 + r() * 1.6;
-      for (let i = 0, n = 10 + Math.round(tw * th * 2); i < n; i++) mass(tx + (r() - 0.5) * tw, fz + 1, h + r() * th);
-      for (let i = 0; i < 6; i++) rim(tx + (r() - 0.5) * tw, fz, h + th + (r() - 0.5) * 0.5, 0.9);
-    }
-  }
-  function mosque(ang, d, rowT) {
-    const w = 22, dep = 18, h = 9;
-    building(ang, d, w, dep, h, 'plain', rowT);
-    const cx = C.x + Math.cos(ang) * d, cz = C.z + Math.sin(ang) * d, ca = Math.cos(ang), sa = Math.sin(ang), fz = -dep / 2 + 3;
-    const W = (tx, rz, y) => [cx - sa * tx + ca * rz, GROUND + YB + y, cz + ca * tx + sa * rz];
-    const M = (tx, y) => { ptCol.copy(nightC).lerp(nightB, r() * 0.5).lerp(hazeC, rowT * 0.5); cp(CITY, W(tx, fz, y), ptCol); };
-    const R_ = (tx, y, k) => { ptCol.copy(rimC).lerp(rimD, r()).multiplyScalar(k); cp(CITYS, W(tx, fz, y), ptCol); };
-    for (let i = 0; i < 260; i++) { const th = Math.acos(r()), rr = 6 * Math.sqrt(r()); M(Math.cos(r() * 6.2832) * rr * Math.sin(th), h + Math.abs(Math.sin(th)) * 0 + r() * Math.sqrt(Math.max(0, 1 - (rr / 6) ** 2)) * 5.2); }   // coupole pleine
-    for (let i = 0; i < 40; i++) { const a = r() * Math.PI; R_(Math.cos(a) * 6, h + Math.sin(a) * 5.2, 0.95); }                                              // liseré de la coupole
-    for (const sx of [-1, 1]) { const mh = 38 + r() * 6, mx = sx * (w / 2 + 1.6);                                                                           // deux minarets
-      for (let i = 0; i < 150; i++) M(mx + (r() - 0.5) * 1.3, r() * mh);
-      for (let i = 0; i < 24; i++) { const u = r(); M(mx + (r() - 0.5) * 1.1 * (1 - u), mh + u * 5); }
-      for (let i = 0; i < 26; i++) R_(mx + (r() < 0.5 ? -0.9 : 0.9) + (r() - 0.5) * 0.4, r() * mh, 0.6);
-      for (let i = 0; i < 14; i++) R_(mx + (r() - 0.5) * 0.6, mh + r() * 5.6, 1); }
-  }
-  const ROWS = 3, MOSQUES = [0.9, 3.0, 5.2];
-  for (let k = 0; k < ROWS; k++) {
-    const d0 = 166 + k * 26, rowT = k / (ROWS - 1); YB = 14 + k * 11;
-    let ang = r() * 6.2832; const end = ang + 6.2832;
-    while (ang < end) {
-      const d = d0 + r() * 6, w = 9 + r() * 15, dep = 9 + r() * 10, u = r(); let h, kind = 'plain';
-      if (u < 0.4) h = 6 + r() * 5; else if (u < 0.8) h = 14 + r() * 12; else if (u < 0.9) { h = 6 + r() * 3; kind = 'gable'; } else h = 28 + r() * 8;
-      if (r() < 0.22) kind = kind === 'plain' ? 'tank' : kind;
-      const a = ang + (w / 2) / d;
-      if (k === 0 && MOSQUES.some((m) => Math.abs(((a - m + 9.42) % 6.2832) - 3.14) < 0.06)) { mosque(a, d, rowT); ang += 32 / d; continue; }
-      building(a, d, w, dep, h * (1 + k * 0.06), kind, rowT); ang += (w + (r() < 0.14 ? 9 : r() * 2.5)) / d;
-    }
-  }
-
   /* géométries et matières */
   const mk = (o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3)); return g; };
   const uTime = { value: 0 };
@@ -186,17 +127,12 @@ export function buildNature(ctx, centre) {
   };
   ptsMat.customProgramCacheKey = () => 'nature-pts';
   const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false });
-  const softTex = sprite(true);
-  const cityMat = new THREE.PointsMaterial({ size: 4.4, sizeAttenuation: true, map: softTex, transparent: true, depthWrite: false, vertexColors: true, fog: false });   // masses noires floues
-  const citySMat = new THREE.PointsMaterial({ size: 1.9, sizeAttenuation: true, map: softTex, transparent: true, depthWrite: false, vertexColors: true, fog: false });  // liseré orange + lampes
 
   const group = new THREE.Group(); group.name = 'NATURE_CODE';
-  const cityPts = new THREE.Points(mk(CITY), cityMat); cityPts.frustumCulled = false; cityPts.name = 'VILLE_MASSES'; cityPts.renderOrder = 1;
-  const cityLines = new THREE.Points(mk(CITYS), citySMat); cityLines.frustumCulled = false; cityLines.name = 'VILLE_LISERE'; cityLines.renderOrder = 2;
   const pts = new THREE.Points(mk(P), ptsMat); pts.frustumCulled = false; pts.name = 'CANOPEE_POINTS';
   const lines = new THREE.LineSegments(mk(L), lineMat); lines.frustumCulled = false; lines.name = 'CANOPEE_LIENS';
-  group.add(cityPts, cityLines, pts, lines); ctx.scene.add(group);
+  group.add(pts, lines); ctx.scene.add(group);
   ctx.ticks.push((dt, t) => { uTime.value = t; });
   ctx.skyDusk = duskSky();
-  return { group, centre: C, count: { points: P.pos.length / 3, liens: L.pos.length / 6, ville: CITY.pos.length / 3, liensVille: CITYS.pos.length / 3 } };
+  return { group, centre: C, count: { points: P.pos.length / 3, liens: L.pos.length / 6 } };
 }

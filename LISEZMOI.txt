@@ -67,22 +67,20 @@ Pour mettre à jour : relire les empties et le mesh dans Blender, réécrire ce 
 js/nature.js  R_LIMIT = 115.222 m : la caméra (visite ET orbite) ne s'éloigne jamais de plus de ce rayon du centre du modèle
               (centre = boîte englobante du GLB chargé, ctx.centre). Autour : décor « numérique » en nuage de points reliés par des traits :
               mur de feuillage (points minuscules + liens), arbres locaux (houppiers en dôme, en parasol d'acacia, palmiers ; plus de sapins),
-              et une silhouette de ville de Bamako NOIRE (masses de sprites doux, comme les anciennes collines floues) posée sur des collines sombres
-              (toits-terrasses, châteaux d'eau, toits en tôle, mosquée à coupole et deux minarets, liseré orange sur les toits, rares fenêtres allumées).
-              Hauteur des collines : YB = 14 + 11 × rangée (nature.js) ; densité : diviseurs « / 2.2 » dans building().
+              (la silhouette de ville du fond a été supprimée à la demande de l'utilisateur).
               Le mesh « Terre_autour » est masqué : le sol est un plan sombre (z = -0,96) dessiné par app.js.
               Mode visite : ciel de crépuscule (ctx.skyDusk) + brouillard crème (50 -> 260 m) + sol sombre. Plan : décor masqué.
               Taille des points : size de ptsMat (0.18) ; densité : boucle « k < 200 » dans blob() ; liens : « r() > 0.45 ».
 
 --- Apparition « dessin au crayon » : js/crayon.js ---
 Au lancement, le monde apparaît en croquis (papier, traits de crayon qui bougent légèrement, hachures croisées selon l'ombre) puis les couleurs
-reviennent petit à petit, en une vague irrégulière qui part du centre de l'écran (0,8 s de croquis, puis 9,2 s : 10 s au total). Un reste de trait de crayon
+reviennent petit à petit, en une vague irrégulière qui part du centre de l'écran (le croquis est déjà visible quand l'écran de chargement s'efface, 1 s de crayon pur, puis 9 s de retour des couleurs). Un reste de trait de crayon
 reste visible sur la couleur pendant la transition. Rendu en deux passes (cible couleur + profondeur, puis shader plein écran) ; une fois fini,
 la passe est coupée (rendu direct, aucun coût). Bouton « ✏️ Crayon » = rejouer (un clic pendant l'effet = passer). ?nocrayon dans l'adresse = désactiver.
 Réglages : crayon.start(attente_s, durée_s) dans app.js ; seuils de hachures et épaisseur des traits dans le shader de crayon.js.
 
 --- Mesures (pour les organisateurs, même novices) : js/cotes.js ---
-Bouton « Mesures » en haut (ou touche C). Dès qu'il est actif : la silhouette de ville disparaît (ciel, feuillage, palmiers, jardin et sol gardent leurs couleurs), le modèle passe en gris
+Bouton « Mesures » en haut (ou touche C). Dès qu'il est actif : le modèle passe en gris
 « maquette », la pièce sous le curseur devient vert d'eau et la pièce choisie devient dorée. La fiche donne le nom en français simple, la matière (avec sa
 vraie couleur), longueur / largeur / hauteur, surface, hauteur au-dessus du sol et des repères (« X fois la taille d'une personne », « N pas »).
 Les dimensions sont mesurées sur les sommets du modèle 3D chargé, jamais saisies à la main. Noms et matières en français : tables WORDS et MATS en haut de cotes.js.

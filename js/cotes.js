@@ -1,5 +1,5 @@
 // Mesures : l'organisateur (même novice) prélève les dimensions DIRECTEMENT SUR LE MODÈLE.
-//  - Dès que l'outil est actif : la silhouette de ville disparaît (le ciel, le feuillage et le sol gardent leurs couleurs) et tout le modèle passe en gris « maquette » ; seule la pièce visée change de couleur.
+//  - Dès que l'outil est actif : tout le modèle passe en gris « maquette » ; seule la pièce visée change de couleur.
 //      gris = pas sélectionné · vert d'eau = pièce sous le curseur · doré = pièce choisie (clic, ou touche E en visite).
 //  - Une fiche en mots simples donne : le nom de la pièce, sa matière (avec sa vraie couleur), longueur, largeur, hauteur, surface, et des
 //    repères parlants (« environ 2 fois la taille d'une personne », « environ 36 pas »). Les mêmes mesures sont tracées sur le modèle.
@@ -104,7 +104,7 @@ export class Cotes {
     const ctx = this.ctx; this.on = v; ctx.cotesOn = v; this.host.hidden = !v; $('#b-cotes').classList.toggle('on', v); $('#b-cotes').setAttribute('aria-pressed', String(v));
     this.group.visible = v; this.labsHost.hidden = !v; if (v) $('#tip').hidden = true;
     if (v) this.clay(true); else { this.tip.hidden = true; this.clear(); this.clay(false); }
-    ctx.applyLook?.(); ctx.applyVisibility?.();                      // la silhouette de ville disparaît (ou revient)
+    ctx.applyLook?.(); ctx.applyVisibility?.();
     this.refreshHelp();
   }
   setMode2(m) {

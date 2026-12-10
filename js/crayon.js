@@ -96,22 +96,31 @@ export class Crayon {
     }));
     this.quad.frustumCulled = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scn = new THREE.Scene(); this.scn.add(this.quad);
+    // robustesse selon la carte graphique : on essaie d'abord (demi-flottant + 4× MSAA), puis sans MSAA, puis en 8 bits ;
+    // si rien ne marche, ou si le shader ne compile pas, on retombe sur le rendu normal (jamais d'écran noir)
+    this.level = 0; this.broken = false; this.checked = false;
+    const prev = renderer.debug.onShaderError;
+    renderer.debug.onShaderError = (...a) => { if (this.active) this.fallback('shader'); prev?.(...a); };
     this.resize();
   }
 
-  resize() {
+  fallback(why) { this.broken = true; this.active = false; this.reveal = 1; this.r.setRenderTarget(null); console.warn('[crayon] désactivé :', why); }
+
+  resize(force = false) {
     const s = this.r.getDrawingBufferSize(new THREE.Vector2());
     const w = Math.max(2, s.x), h = Math.max(2, s.y);
-    if (this.rt && this.rt.width === w && this.rt.height === h) return;
+    if (!force && this.rt && this.rt.width === w && this.rt.height === h) return;
     this.rt?.dispose(); this.rt?.depthTexture?.dispose();
-    this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const opt = [{ type: THREE.HalfFloatType, samples: 4 }, { type: THREE.HalfFloatType, samples: 0 }, { type: THREE.UnsignedByteType, samples: 0 }][Math.min(this.level, 2)];
+    this.rt = new THREE.WebGLRenderTarget(w, h, { ...opt, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.rt.depthTexture = new THREE.DepthTexture(w, h); this.rt.depthTexture.type = THREE.UnsignedIntType;
     this.quad.material.uniforms.uRes.value.set(w, h);
     this.quad.material.uniforms.tColor.value = this.rt.texture; this.quad.material.uniforms.tDepth.value = this.rt.depthTexture;
+    this.checked = false;
   }
 
   /** (re)lance le croquis qui reprend ses couleurs */
-  start(hold = 1.0, dur = 11) { this.hold = hold; this.dur = dur; this.t = 0; this.reveal = 0; this.active = true; this.resize(); }
+  start(hold = 1.0, dur = 11) { if (this.broken) return; this.hold = hold; this.dur = dur; this.t = 0; this.reveal = 0; this.active = true; this.resize(); }
   skip() { this.active = false; this.reveal = 1; }
 
   render(scene, cam, dt) {
@@ -122,7 +131,18 @@ export class Crayon {
     this.resize();
     const u = this.quad.material.uniforms, r = this.r;
     u.uReveal.value = this.reveal; u.uTime.value = this.t; u.uNear.value = cam.near; u.uFar.value = cam.far; u.uOrtho.value = cam.isOrthographicCamera ? 1 : 0;
-    r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam);
-    r.setRenderTarget(null); r.render(this.scn, this.cam);
+    try {
+      r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam);
+      if (!this.checked) {                                        // la cible est-elle complète sur cette machine ?
+        const gl = r.getContext(), st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (st !== gl.FRAMEBUFFER_COMPLETE) {
+          r.setRenderTarget(null);
+          if (this.level < 2) { this.level++; this.resize(true); r.render(scene, cam); return; }
+          this.fallback('cible de rendu incomplète'); r.render(scene, cam); return;
+        }
+        this.checked = true;
+      }
+      r.setRenderTarget(null); r.render(this.scn, this.cam);
+    } catch (e) { this.fallback(e.message || e); r.render(scene, cam); }
   }
 }
