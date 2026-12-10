@@ -172,6 +172,7 @@ export class Cotes {
     const { pre, nodes } = this.family(node); const box = new THREE.Box3();
     nodes.forEach((o) => { o.updateWorldMatrix(true, true); box.expandByObject(o, true); });
     this.pin({ node, nodes, box, title: 'Objet entier : ' + friendly(pre) + ' (' + nodes.length + ' pièce' + (nodes.length > 1 ? 's' : '') + ')' });
+    this.flyTo(box);
   }
 
   act(hit) {
@@ -277,6 +278,7 @@ export class Cotes {
     this.setMode2('piece'); this.pin({ node: nodes[0] || this.ctx.root, nodes, box, title: name }); this.flyTo(box);
   }
   flyTo(box) {
+    if (this.ctx.vol?.glideBox(box)) return;                                // la caméra glisse jusqu'à la pièce (voir vol.js)
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), m = Math.max(s.x, s.z, s.y), ctx = this.ctx;
     if (ctx.mode === 'orbit') { const d = m * 1.2 + 10; ctx.orbit.target.copy(c); ctx.camera.position.set(c.x + d * 0.7, c.y + d * 0.65, c.z + d * 0.9); ctx.orbit.update(); }
     else if (ctx.mode === 'plan') { const p = ctx.plan; p.controls.target.set(c.x, 0, c.z); p.cam.position.set(c.x, 300, c.z); p.cam.zoom = THREE.MathUtils.clamp(80 / (Math.max(s.x, s.z) * 1.6 + 6), 0.5, 14); p.cam.updateProjectionMatrix(); p.controls.update(); }

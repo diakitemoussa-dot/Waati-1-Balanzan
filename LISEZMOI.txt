@@ -90,3 +90,12 @@ Les dimensions sont mesurées sur les sommets du modèle 3D chargé, jamais sais
   Distance      : deux points posés sur le modèle -> distance 3D, horizontale, écart de hauteur.
   « Aller à une partie » : salle, estrades, scène, cabine, portes, plafond, fifalan, huts, pavé, terre, pièce annexe.
   Copier / Échap. Mesures = boîte alignée sur les axes (x est-ouest, z nord-sud, y hauteur) ; un objet tourné donne donc sa boîte englobante.
+
+--- Vols de caméra : js/vol.js ---
+Chaque changement de mode (Plan / Orbite / Visite, boutons ou touches 1-2-3), chaque clic sur une étiquette du plan et chaque pièce choisie dans
+Mesures (liste « partie » ou « Objet entier ») fait GLISSER la caméra jusqu'à sa destination (1,5 à 2,6 s, départ et arrivée doux).
+- Visite : la caméra plonge dans la salle ; le toit et le plafond s'écartent quand elle passe au-dessus, puis reviennent. Le bouton Visite
+  mène toujours DANS la salle (dernière position si elle y est, sinon entrée sud face à la scène).
+- Plan : la caméra monte au-dessus du modèle (vue de dessus) ; Orbite : retour à la dernière position d'orbite.
+- Mesures : en orbite la caméra s'approche de la pièce, au plan le cadre glisse et zoome, en visite on se place à quelques mètres en la regardant.
+- Un clic dans la vue ou une touche pendant le vol saute à l'arrivée. ?noflight dans l'adresse coupe les vols (changement instantané).

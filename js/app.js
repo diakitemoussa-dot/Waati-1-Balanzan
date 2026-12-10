@@ -14,6 +14,7 @@ import { Plan } from './plan.js';
 import { UI } from './ui.js';
 import { Cotes } from './cotes.js?v=5';
 import { Crayon } from './crayon.js?v=4';
+import { Vol } from './vol.js?v=2';
 
 const MODEL = './assets/pyramide.glb?v=1';
 const $ = (s) => document.querySelector(s);
@@ -75,6 +76,7 @@ orbit.enabled = false; ctx.orbit = orbit;
 const intro = { on: false, t: 0, d0: 0, d1: 0 };
 orbit.autoRotateSpeed = 1.3;
 orbit.addEventListener('start', () => { orbit.autoRotate = false; intro.on = false; });
+ctx.vol = new Vol(ctx, { setActive: (c) => (activeCam = c), applyMode: (m, arrived) => applyMode(m, arrived), applyLook: () => applyLook(), stopIntro: () => { intro.on = false; orbit.autoRotate = false; } });   // vols de caméra (vol.js)
 function startIntro() {
   const off = camera.position.clone().sub(orbit.target); intro.d1 = off.length(); intro.d0 = intro.d1 * 1.12; intro.t = 0; intro.on = true;
   off.setLength(intro.d0); camera.position.copy(orbit.target).add(off); orbit.autoRotate = true; orbit.update();
@@ -189,21 +191,31 @@ function applyLook() {                                    // ciel, brouillard et
   const F = m === 'visite' ? FOG_VISITE : FOG_VUE; scene.fog.color.set(F.color); scene.fog.near = F.near; scene.fog.far = F.far;
   scene.background = m === 'visite' && ctx.skyDusk ? ctx.skyDusk : ctx.skyDay; ground.material.color.set(m === 'visite' ? '#3d3b24' : '#a58b66');   // mode visite : brouillard vert, vue limitée
 }
-function setMode(m) {
-  if (!['plan', 'orbit', 'visite'].includes(m)) m = 'orbit';
-  if (m === ctx.mode) return;
+/* changement de mode instantané ; `arrived` = la caméra est déjà à sa place (fin d'un vol) */
+function applyMode(m, arrived = false) {
   ctx.plan?.disable(); orbit.enabled = false; orbit.autoRotate = false; intro.on = false; ctx.visite?.disable();
   ctx.mode = m;
   applyLook();
   if (m === 'plan') { ctx.plan.enable(); activeCam = ctx.plan.cam; }
   else if (m === 'orbit') {
     activeCam = camera; camera.fov = 50; camera.near = 0.5; camera.updateProjectionMatrix(); orbit.enabled = true;
-    if (camera.position.y < 6) camera.position.set(34, 46, 66);
+    if (!arrived && camera.position.y < 6) camera.position.set(34, 46, 66);
     orbit.update();
   } else { activeCam = camera; ctx.visite.enable(); }
   applyVisibility(); ctx.ui.setMode(m); ctx.cotes?.onMode();
 }
-function goTo(l) { setMode('visite'); ctx.visite.teleport(l.stand[0], l.stand[1], l.look[0], l.look[1]); }
+/* changement de mode avec vol de caméra : `opts.to` = station où se poser en visite */
+function setMode(m, opts = {}) {
+  if (!['plan', 'orbit', 'visite'].includes(m)) m = 'orbit';
+  ctx.vol.end();                                                       // un vol en cours saute à son arrivée
+  if (m === ctx.mode && !opts.to) return;
+  if (!ctx.mode || !ctx.ready || !ctx.vol.go(m, opts.to)) {            // instantané : démarrage, ?noflight
+    applyMode(m); if (opts.to) ctx.visite.teleport(opts.to.stand[0], opts.to.stand[1], opts.to.look[0], opts.to.look[1]);
+  }
+}
+function goTo(l) { setMode('visite', { to: l }); }
+addEventListener('keydown', (e) => { if (ctx.vol.active && !e.repeat) ctx.vol.end(); });
+ctx.canvas.addEventListener('pointerdown', () => ctx.vol.end());   // un clic ou une touche saute à l'arrivée du vol
 Object.assign(ctx, { setMode, setFlag, goTo, applyLook, applyVisibility });
 Object.defineProperty(ctx, 'activeCam', { get: () => activeCam });
 
@@ -213,6 +225,8 @@ renderer.setAnimationLoop(() => {
   if (!ctx.ready) return;
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   for (const f of ctx.ticks) f(dt, t);
+  ctx.vol.update(dt);
+  if (ctx.vol.active) { /* la caméra est pilotée par le vol */ } else {
   if (ctx.mode === 'orbit' && ctx.centre) { const d = camera.position.distanceTo(ctx.centre); if (d > ctx.rayon) { camera.position.sub(ctx.centre).multiplyScalar(ctx.rayon / d).add(ctx.centre); orbit.update(); } }
   if (intro.on && ctx.mode === 'orbit') {                                      // approche douce pendant l'entrée
     intro.t += dt; const k = Math.min(1, intro.t / 8), e = 1 - Math.pow(1 - k, 3);
@@ -221,6 +235,7 @@ renderer.setAnimationLoop(() => {
     if (k >= 1) intro.on = false;
   }
   if (ctx.mode === 'visite') ctx.visite.update(dt); else if (ctx.mode === 'orbit') orbit.update(); else ctx.plan.update();
+  }
   ctx.ui.update();
   ctx.cotes?.update();
   if (ctx.crayon.active) ctx.crayon.render(scene, activeCam, dt); else renderer.render(scene, activeCam);
