@@ -12,6 +12,7 @@ export class Visite {
     this.yaw = Math.PI; this.pitch = 0;
     this.feet = new THREE.Vector3(0, 0, -9);
     this.keys = new Set();
+    this.joy = { on: false, x: 0, y: 0 };                 // joystick virtuel (mobile.js) : x = droite, y = avant, de -1 à 1
     this.active = false; this.locked = false; this.dragging = false;
     this.ray = new THREE.Raycaster();
     this.down = new THREE.Vector3(0, -1, 0);
@@ -38,12 +39,15 @@ export class Visite {
     });
     addEventListener('pointerup', () => (this.dragging = false));
     // tactile : un doigt = regard, pas de marche automatique
-    let last = null;
-    el.addEventListener('touchstart', (e) => { if (this.active && e.touches[0]) last = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+    // (le joystick garde son propre doigt : on suit l'identifiant du doigt qui regarde)
+    let lookId = null, last = null;
+    el.addEventListener('touchstart', (e) => { if (!this.active || lookId !== null) return; const t = e.changedTouches[0]; lookId = t.identifier; last = [t.clientX, t.clientY]; }, { passive: true });
     el.addEventListener('touchmove', (e) => {
-      if (!this.active || !last || !e.touches[0]) return;
-      const t = e.touches[0]; this.look((t.clientX - last[0]) * 1.4, (t.clientY - last[1]) * 1.4); last = [t.clientX, t.clientY];
+      if (!this.active || lookId === null) return;
+      for (const t of e.changedTouches) if (t.identifier === lookId) { this.look((t.clientX - last[0]) * 1.4, (t.clientY - last[1]) * 1.4); last = [t.clientX, t.clientY]; }
     }, { passive: true });
+    const endLook = (e) => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
+    el.addEventListener('touchend', endLook, { passive: true }); el.addEventListener('touchcancel', endLook, { passive: true });
   }
 
   look(dx, dy) {
@@ -94,10 +98,14 @@ export class Visite {
 
   update(dt) {
     if (!this.active) return;
-    const k = this.keys, fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const str = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    const k = this.keys, j = this.joy;
+    let fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    let str = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    const kb = fwd || str, mag = j.on && !kb ? Math.min(1, Math.hypot(j.x, j.y)) : 1;   // joystick : vitesse proportionnelle à l'inclinaison
+    if (j.on && !kb) { fwd = j.y; str = j.x; }
     if (fwd || str) {
-      const sp = (k.has('ShiftLeft') || k.has('ShiftRight') ? RUN : WALK) * Math.min(dt, 0.05);
+      const run = k.has('ShiftLeft') || k.has('ShiftRight') || (j.on && !kb && mag > 0.92);   // poussé à fond = on court
+      const sp = (run ? RUN : WALK) * mag * Math.min(dt, 0.05);
       const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
       let dx = (-sy * fwd + cy * str), dz = (-cy * fwd - sy * str);
       const n = Math.hypot(dx, dz) || 1; dx = (dx / n) * sp; dz = (dz / n) * sp;

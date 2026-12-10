@@ -15,6 +15,7 @@ import { UI } from './ui.js';
 import { Cotes } from './cotes.js?v=5';
 import { Crayon } from './crayon.js?v=4';
 import { Vol } from './vol.js?v=2';
+import { Mobile, isTouch } from './mobile.js';
 
 const MODEL = './assets/pyramide.glb?v=1';
 const $ = (s) => document.querySelector(s);
@@ -36,7 +37,8 @@ const ctx = {
 
 /* ---------- rendu ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: ctx.canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const TOUCH = isTouch();                                    // écran tactile : interface mobile (joystick) et rendu allégé
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.4 : 1.75));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 ctx.renderer = renderer;
@@ -62,7 +64,7 @@ ground.rotation.x = -Math.PI / 2; ground.position.y = -0.96; ground.receiveShado
 scene.add(new THREE.HemisphereLight('#cfe2ff', '#8a6f55', 0.4));
 const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
 sun.position.set(40, 80, 35); sun.target.position.set(-10, 0, 0);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 5, far: 260 });
 scene.add(sun, sun.target);
 
@@ -156,6 +158,7 @@ async function onLoaded(gltf) {
     ctx.plan = new Plan(ctx, labels);
     ctx.visite = new Visite(ctx);
     ctx.ui = new UI(ctx);
+    if (TOUCH) ctx.mobile = new Mobile(ctx);
     ctx.cotes = new Cotes(ctx);
 
     renderer.shadowMap.needsUpdate = true;

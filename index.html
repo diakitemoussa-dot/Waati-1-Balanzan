@@ -6,7 +6,7 @@
 <title>La Pyramide du Souvenir — Simulation 3D · Waati 1 : Balanzan</title>
 <meta name="description" content="Simulation 3D interactive de la Grande Salle et de la cour — Waati 1 : Balanzan, Bamako.ai Saison 4.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
 </script>
@@ -26,6 +26,7 @@
 
 <header id="top" hidden>
   <div class="brand"><b>La Pyramide du Souvenir</b><span>Simulation 3D · Bamako.ai · Saison 4</span></div>
+  <button type="button" id="b-menu" aria-expanded="false" aria-label="Options d'affichage" title="Options d'affichage">⚙</button>
   <nav class="modes" aria-label="Mode de vue">
     <button data-mode="plan" title="Vue de dessus (1)">Plan</button>
     <button data-mode="orbit" title="Vue orbitale (2)">Orbite</button>
@@ -48,12 +49,14 @@
   <div id="cross"></div>
   <div id="hint">Cliquez dans la vue pour regarder autour · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches pour marcher · <kbd>Maj</kbd> courir · <kbd>Échap</kbd> libérer la souris</div>
   <canvas id="mini" width="200" height="200"></canvas>
+  <div id="joy" hidden aria-label="Joystick de déplacement"><div id="joy-base"><i id="joy-thumb"></i></div></div>
+  <button type="button" id="b-aim" hidden>🎯 Viser</button>
   <div id="where"></div>
 </div>
 
 <div id="tip" hidden></div>
 <div id="err" hidden></div>
 
-<script type="module" src="js/app.js?v=36"></script>
+<script type="module" src="js/app.js?v=38"></script>
 </body>
 </html>

@@ -99,3 +99,12 @@ Mesures (liste « partie » ou « Objet entier ») fait GLISSER la caméra jusqu
 - Plan : la caméra monte au-dessus du modèle (vue de dessus) ; Orbite : retour à la dernière position d'orbite.
 - Mesures : en orbite la caméra s'approche de la pièce, au plan le cadre glisse et zoome, en visite on se place à quelques mètres en la regardant.
 - Un clic dans la vue ou une touche pendant le vol saute à l'arrivée. ?noflight dans l'adresse coupe les vols (changement instantané).
+
+--- Interface mobile : js/mobile.js ---
+Sur écran tactile (ou avec ?touch dans l'adresse pour tester sur ordinateur) :
+- Visite : joystick virtuel à gauche (vitesse proportionnelle à l'inclinaison, poussé à fond = on court) ; un doigt qui glisse sur la vue = regarder autour.
+  Le joystick et le regard utilisent deux doigts différents (visite.js suit l'identifiant du doigt).
+- Barre du haut repliée : bouton ⚙ pour les interrupteurs (toit, rideaux…) ; Plan / Orbite / Visite restent visibles.
+- Mesures en visite : bouton « 🎯 Viser » (équivalent de la touche E) ; le panneau se place en haut pour ne pas cacher le joystick.
+- Plan et Orbite : gestes tactiles d'OrbitControls (un doigt = tourner/déplacer, deux doigts = zoom).
+- Rendu allégé sur mobile : résolution limitée à 1,4× et ombres 2048 px (au lieu de 1,75× et 4096 px).
